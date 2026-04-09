@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Brendow | Automação & Sistemas Embarcados</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=Fira+Code:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/feather-icons"></script>
+    <style>
+        :root {
+            --bg: #f8f9fa; --surface: rgba(255, 255, 255, 0.7); --text: #111;
+            --text-secondary: #555; --primary: #d90429; --border: rgba(0, 0, 0, 0.08); --blur: 20px;
+            --gradient: linear-gradient(95deg, #ff1e1e, #d90429, #ff5f5f, #ff1e1e);
+            --kw: #ff79c6; --str: #f1fa8c; --func: #50fa7b;
+        }
+
+        body.dark-theme {
+            --bg: #050505; --surface: rgba(15, 15, 15, 0.6); --text: #ffffff;
+            --text-secondary: #a0a0a0; --primary: #ff1e1e; --border: rgba(255, 255, 255, 0.1);
+        }
+
+        /* --- SCROLLBAR PERSONALIZADA --- */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 10px; border: 2px solid var(--bg); }
+        ::-webkit-scrollbar-thumb:hover { background: var(--primary); }
+
+        .progress-bar { position: fixed; top: 0; left: 0; height: 4px; background: var(--primary); width: 0%; z-index: 5000; box-shadow: 0 0 15px var(--primary); }
+
+        /* PRELOADER */
+        #preloader {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: #050505; color: #ff1e1e; z-index: 9999;
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            font-family: 'Fira Code', monospace; transition: 1s cubic-bezier(0.4, 0, 0.2, 1); cursor: pointer;
+        }
+        .preloader-finish { opacity: 0; pointer-events: none; filter: blur(20px); }
+        
+        .loader-bar-container { width: 200px; height: 2px; background: rgba(255,30,30,0.1); border-radius: 10px; margin-top: 15px; overflow: hidden; }
+        .loader-bar { width: 0%; height: 100%; background: var(--primary); transition: 0.4s; box-shadow: 0 0 10px var(--primary); }
+        .click-hint { font-size: 10px; margin-top: 20px; opacity: 0.4; letter-spacing: 2px; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 0.2; } 50% { opacity: 0.6; } }
+
+        .boot-log { font-size: 10px; color: var(--primary); opacity: 0.7; margin-top: 12px; height: 20px; font-family: 'Fira Code', monospace; text-align: center; }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Inter', sans-serif; }
+        html { scroll-behavior: smooth; scroll-padding-top: 90px; } /* Centralização do scroll */
+        body { 
+            background: var(--bg); color: var(--text); transition: 0.5s; overflow-x: hidden;
+            -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+        }
+
+        /* GLASSMORPHISM GLOBAL */
+        header, .card, .contact-card, .exp-content, .modal-content, .status-bar {
+            background: var(--surface) !important;
+            backdrop-filter: blur(15px) saturate(160%) !important;
+            -webkit-backdrop-filter: blur(15px) saturate(160%);
+            border: 1px solid rgba(255, 255, 255, 0.1) !important;
+        }
+
+        header {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 15px 5%; position: fixed; width: 100%; z-index: 4000;
+            border-bottom: 1px solid var(--border);
+        }
+
+        /* STATUS BAR INDUSTRIAL */
+        .status-bar {
+            position: fixed; top: 75px; left: 50%; transform: translateX(-50%);
+            z-index: 3999; padding: 5px 20px; border-radius: 0 0 15px 15px;
+            font-family: 'Fira Code', monospace; font-size: 10px; display: flex; gap: 20px;
+            color: var(--text-secondary); border-top: none !important;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        .status-item { display: flex; align-items: center; gap: 6px; }
+        .led { width: 6px; height: 6px; border-radius: 50%; background: #00ff00; box-shadow: 0 0 5px #00ff00; animation: blink 1.5s infinite; }
+        @keyframes blink { 50% { opacity: 0.3; } }
+
+        .logo { font-weight: 800; font-size: 1.4rem; cursor: pointer; letter-spacing: -1px; text-transform: lowercase; }
+        .logo span { color: var(--primary); }
+
+        .nav-actions { display: flex; align-items: center; gap: 15px; }
+        .nav-menu { display: flex; gap: 25px; align-items: center; }
+        .nav-menu a { color: var(--text-secondary); text-decoration: none; font-size: 0.85rem; font-weight: 700; transition: 0.3s; position: relative; }
+        .nav-menu a:hover, .nav-menu a.active { color: var(--primary); }
+
+        .btn-cv { 
+            background: var(--primary); color: white !important; padding: 10px 20px; 
+            border-radius: 50px; font-size: 0.8rem !important; font-weight: 800 !important;
+            transition: 0.4s; display: flex; align-items: center; gap: 8px;
+            text-transform: uppercase; letter-spacing: 0.5px; border: none; cursor: pointer;
+            position: relative; overflow: hidden;
+        }
+
+        .hamburger { display: none; cursor: pointer; background: none; border: none; color: var(--text); z-index: 5001; }
+
+        /* RESPONSIVIDADE MOBILE MELHORADA */
+        @media (max-width: 768px) {
+            .hamburger { display: block; }
+            .nav-menu {
+                position: fixed; top: 0; right: -100%; height: 100vh; width: 85%;
+                background: var(--bg); flex-direction: column; justify-content: center; align-items: center;
+                box-shadow: -20px 0 40px rgba(0,0,0,0.5); transition: 0.5s; z-index: 5000;
+                gap: 30px;
+            }
+            .nav-menu.active { right: 0; }
+            .status-bar { display: none; }
+            section { padding: 60px 5% 60px !important; text-align: center; }
+            #hero-title { font-size: 3.5rem !important; letter-spacing: -2px; }
+            .section-title { font-size: 1.8rem !important; margin-bottom: 30px; }
+            .about-grid { grid-template-columns: 1fr !important; gap: 30px; }
+            .exp-content { padding: 20px !important; }
+            .exp-item { padding-left: 30px !important; }
+            .typewriter-box { font-size: 1rem !important; width: 90%; }
+        }
+
+        section { 
+            min-height: 100vh; padding: 100px 8% 80px; display: flex; flex-direction: column; justify-content: center; opacity: 0; transform: translateY(40px); transition: 1.2s cubic-bezier(0.17, 0.67, 0.83, 0.67); 
+            scroll-margin-top: 100px;
+        }
+        section.reveal { opacity: 1; transform: translateY(0); }
+
+        .section-title { font-size: 2.5rem; margin-bottom: 40px; font-weight: 800; letter-spacing: -1.5px; }
+        .section-title span { color: var(--primary); }
+
+        #hero-title { 
+            font-size: clamp(3.2rem, 12vw, 6.5rem); font-weight: 800; letter-spacing: -4px; 
+            background: var(--gradient); 
+            background-size: 300% 100%;
+            -webkit-background-clip: text; 
+            -webkit-text-fill-color: transparent;
+            animation: flowGradient 8s linear infinite;
+        }
+        @keyframes flowGradient { 0% { background-position: 0% 50%; } 100% { background-position: 300% 50%; } }
+
+        .typewriter-box { 
+            font-family: 'Fira Code', monospace; font-size: 1.3rem; font-weight: 500; 
+            margin-top: 15px; min-height: 1.6em; background: rgba(0,0,0,0.05); padding: 10px 20px; border-radius: 8px; display: inline-block;
+        }
+        body.dark-theme .typewriter-box { background: rgba(255,255,255,0.05); }
+
+        /* SOBRE MIM */
+        .about-grid { display: grid; grid-template-columns: 1fr 1.2fr; gap: 40px; align-items: center; }
+        .about-text { font-size: 1.1rem; line-height: 1.8; color: var(--text-secondary); }
+        .about-image { position: relative; width: 100%; max-width: 350px; margin: 0 auto; }
+        .about-image img { width: 100%; border-radius: 30px; border: 1px solid var(--border); }
+        .about-image::after { content: ''; position: absolute; top: 15px; left: 15px; width: 100%; height: 100%; border: 2px solid var(--primary); border-radius: 30px; z-index: -1; }
+
+        /* SKILLS TRACK */
+        .skills-wrapper { background: var(--surface); padding: 30px 0; overflow: hidden; border-radius: 24px; border: 1px solid var(--border); margin: 40px 0; }
+        .skills-track { display: flex; width: calc(250px * 12); animation: scroll 35s linear infinite; }
+        .skill-card { width: 250px; display: flex; align-items: center; justify-content: center; gap: 12px; font-weight: 700; opacity: 0.6; filter: grayscale(1); transition: 0.4s; }
+        .skill-card img { width: 30px; height: 30px; }
+        .skill-card:hover { opacity: 1; filter: grayscale(0); transform: scale(1.1); color: var(--primary); }
+        @keyframes scroll { 0% { transform: translateX(0); } 100% { transform: translateX(calc(-250px * 6)); } }
+
+        /* TRAJETÓRIA */
+        .exp-container { max-width: 900px; }
+        .exp-item { position: relative; padding-left: 45px; margin-bottom: 60px; border-left: 2px solid var(--border); transition: 0.4s; }
+        .exp-item::before { 
+            content: ''; position: absolute; left: -11px; top: 0; width: 20px; height: 20px; 
+            border-radius: 50%; background: var(--bg); border: 4px solid var(--primary); 
+            z-index: 2; transition: 0.4s; 
+        }
+        .exp-item:hover::before { transform: scale(1.3); box-shadow: 0 0 15px var(--primary); }
+        .exp-content { padding: 30px; border-radius: 20px; border: 1px solid var(--border); transition: 0.4s; }
+        .exp-content:hover { transform: translateX(15px); border-color: var(--primary); }
+        
+        .exp-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-bottom: 15px; }
+        .exp-company { font-weight: 800; font-size: 1.6rem; }
+        .exp-date { font-size: 0.75rem; font-weight: 800; color: #fff; background: var(--primary); padding: 6px 18px; border-radius: 50px; }
+        .exp-role { font-weight: 700; display: block; margin-bottom: 15px; color: var(--primary); font-size: 1.1rem; }
+        .exp-list { list-style: none; color: var(--text-secondary); }
+        .exp-list li { margin-bottom: 10px; padding-left: 25px; position: relative; line-height: 1.6; }
+        .exp-list li::before { content: '→'; position: absolute; left: 0; color: var(--primary); font-weight: 900; }
+
+        /* CARDS DE PROJETOS MELHORADOS */
+        .project-grid { 
+            display: grid; 
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); 
+            gap: 35px; 
+            margin-top: 30px;
+        }
+        .card { 
+            position: relative; border-radius: 28px; overflow: hidden; border: 1px solid var(--border); 
+            transition: transform 0.1s ease-out, box-shadow 0.6s;
+            transform-style: preserve-3d; perspective: 1000px;
+            background: var(--surface);
+        }
+        .card:hover { border-color: var(--primary); box-shadow: 0 25px 50px rgba(217, 4, 41, 0.2); }
+        .card-content { padding: 25px; transform: translateZ(20px); }
+        .img-wrapper { position: relative; height: 230px; overflow: hidden; }
+        .card-img { width: 100%; height: 100%; object-fit: cover; transition: 0.6s cubic-bezier(0.23, 1, 0.32, 1); }
+        .card:hover .card-img { transform: scale(1.1); }
+        
+        .tag { font-size: 0.7rem; font-weight: 800; padding: 4px 10px; border-radius: 6px; background: rgba(0,0,0,0.05); color: var(--text-secondary); margin-right: 5px; text-transform: uppercase; }
+        body.dark-theme .tag { background: rgba(255,255,255,0.05); }
+
+        .btn-details { margin-top: 20px; width: 100%; padding: 14px; border-radius: 12px; border: 2px solid var(--primary); background: transparent; color: var(--text); cursor: pointer; font-weight: 800; transition: 0.4s; }
+        .btn-details:hover { background: var(--primary); color: #fff; }
+
+        /* CONTATO */
+        .contact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 25px; margin-top: 30px; }
+        .contact-card { 
+            padding: 40px; border-radius: 24px; border: 1px solid var(--border); 
+            text-align: center; text-decoration: none; color: var(--text); transition: 0.4s; 
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 15px; 
+            position: relative; overflow: hidden; cursor: pointer;
+        }
+        .contact-card:hover { border-color: var(--primary); transform: translateY(-5px); }
+
+        /* CURSOR */
+        #custom-cursor { width: 20px; height: 20px; background: var(--primary); border-radius: 50%; position: fixed; pointer-events: none; z-index: 9999; mix-blend-mode: difference; transition: transform 0.15s ease-out; transform: translate(-50%, -50%); }
+        #cursor-follower { width: 40px; height: 40px; border: 2px solid var(--primary); border-radius: 50%; position: fixed; pointer-events: none; z-index: 9998; transition: all 0.3s cubic-bezier(0.23, 1, 0.32, 1); transform: translate(-50%, -50%); opacity: 0.5; }
+
+        .back-to-top {
+            position: fixed; bottom: 30px; right: 30px; width: 50px; height: 50px; border-radius: 15px;
+            background: var(--primary); color: white; border: none; cursor: pointer; opacity: 0;
+            visibility: hidden; transition: 0.4s; z-index: 4500; display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 10px 20px rgba(217, 4, 41, 0.3);
+        }
+        .back-to-top.show { opacity: 1; visibility: visible; }
+
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); display: none; align-items: center; justify-content: center; z-index: 6000; padding: 20px; backdrop-filter: blur(15px); }
+        .modal.active { display: flex; }
+        .modal-content { padding: 40px; border-radius: 32px; max-width: 550px; border: 1px solid var(--border); position: relative; text-align: center; }
+
+        footer { text-align: center; padding: 60px 5%; border-top: 1px solid var(--border); color: var(--text-secondary); font-size: 0.9rem; }
+    </style>
+</head>
+<body class="dark-theme">
+
+<div id="custom-cursor"></div>
+<div id="cursor-follower"></div>
+
+<audio id="boot-sfx" src="https://assets.mixkit.co/active_storage/sfx/2568/2568-preview.mp3"></audio>
+<audio id="lofi-bgm" loop src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-17.mp3"></audio>
+
+<div class="progress-bar" id="pBar"></div>
+
+<div id="preloader" onclick="unlockAudio()">
+    <div class="loader-text" id="loader-msg">> INITIALIZING SYSTEM...</div>
+    <div class="loader-bar-container"><div class="loader-bar" id="l-bar"></div></div>
+    <div class="boot-log" id="boot-log">CARREGANDO MÓDULOS...</div>
+    <div class="click-hint">CLIQUE PARA INICIAR O SISTEMA</div>
+</div>
+
+<header>
+    <div class="logo" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">brendow<span>.dev</span></div>
+    <div class="nav-actions">
+        <nav class="nav-menu" id="nav-links">
+            <a href="#home">Home</a>
+            <a href="#about">Sobre</a>
+            <a href="#experience">Trajetória</a>
+            <a href="#projects">Projetos</a>
+            <a href="#certificates">Certificados</a>
+            <a href="#contact">Fale Comigo</a>
+            <a href="https://drive.google.com/file/d/1qq8MVbIwVPQfLrldbtSaQJl8ACmEGPs1/view?usp=drivesdk" target="_blank" class="btn-cv"><i data-feather="file-text" style="width:16px;"></i> CV</a>
+            <button onclick="toggleMusic()" style="background:none; border:none; color:var(--text); cursor:pointer;"><i data-feather="volume-2" id="music-icon"></i></button>
+            <button onclick="toggleTheme()" style="background:none; border:none; color:var(--text); cursor:pointer;"><i data-feather="sun" id="theme-icon"></i></button>
+        </nav>
+        <button class="hamburger" id="menu-btn"><i data-feather="menu"></i></button>
+    </div>
+</header>
+
+<div class="status-bar">
+    <div class="status-item"><div class="led"></div> <span>SYS: OK</span></div>
+    <div class="status-item"><i data-feather="map-pin" style="width:10px;"></i> <span>RS/BR</span></div>
+    <div class="status-item" id="real-time">00:00:00</div>
+</div>
+
+<section id="home" class="reveal">
+    <div style="text-align: center;">
+        <h1 id="hero-title">BRENDOW</h1>
+        <div id="typewriter" class="typewriter-box"></div>
+        <p style="color: var(--text-secondary); margin-top: 15px; font-size: 1.1rem;">Engenharia de Computação & Automação Industrial</p>
+        <div style="display: flex; gap: 25px; justify-content: center; margin-top: 30px;">
+            <a href="https://github.com/brendowdev" target="_blank" style="color:var(--text)"><i data-feather="github" style="width: 28px; height: 28px;"></i></a>
+            <a href="https://www.linkedin.com/in/brendow7" target="_blank" style="color:var(--text)"><i data-feather="linkedin" style="width: 28px; height: 28px;"></i></a>
+        </div>
+    </div>
+</section>
+
+<button id="backToTop" class="back-to-top" onclick="window.scrollTo({top: 0, behavior: 'smooth'})">
+    <i data-feather="arrow-up"></i>
+</button>
+
+<section id="about" class="reveal">
+    <h2 class="section-title">Sobre <span>Mim</span></h2>
+    <div class="about-grid">
+        <div class="about-image">
+            <img src="https://github.com/brendowdev.png" alt="Brendow">
+        </div>
+        <div class="about-text">
+            <p>Apaixonado por tecnologia e inovação, busco constantemente integrar o mundo do software com o hardware. Com sólida formação técnica em Automação e Robótica, foco no desenvolvimento de soluções que otimizam processos e aumentam a produtividade industrial.</p>
+            <br>
+            <p>Meu objetivo é transformar desafios complexos em sistemas eficientes, utilizando linguagens como Python e JavaScript aliados a sistemas embarcados e metodologias de melhoria contínua como Lean e Kaizen.</p>
+        </div>
+    </div>
+</section>
+
+<section id="experience" class="reveal">
+    <h2 class="section-title">Minha <span>Trajetória</span></h2>
+    <div class="exp-container">
+        <div class="exp-item">
+            <div class="exp-content">
+                <div class="exp-header">
+                    <span class="exp-company">WEG</span>
+                    <span class="exp-date">2024 — ATUAL</span>
+                </div>
+                <span class="exp-role">Preparador de Processos Industriais</span>
+                <ul class="exp-list">
+                    <li>Otimização de fluxos produtivos com Lean Manufacturing e Kaizen.</li>
+                    <li>Mapeamento de processos e redução de desperdícios em manufatura de grande escala.</li>
+                    <li>Aplicação de melhoria contínua em células de produção automatizadas.</li>
+                </ul>
+            </div>
+        </div>
+        <div class="exp-item">
+            <div class="exp-content">
+                <div class="exp-header">
+                    <span class="exp-company">SENAI Ney Ferreira</span>
+                    <span class="exp-date">2022 — 2024</span>
+                </div>
+                <span class="exp-role">Técnico em Automação & Robótica</span>
+                <ul class="exp-list">
+                    <li>Programação avançada de CLPs (Siemens, Rockwell) e braços robóticos industriais.</li>
+                    <li>Desenvolvimento de sistemas de visão computacional para controle de qualidade.</li>
+                    <li>Manutenção e integração de redes industriais e protocolos de comunicação.</li>
+                </ul>
+            </div>
+        </div>
+        <div class="exp-item">
+            <div class="exp-content">
+                <div class="exp-header">
+                    <span class="exp-company">SESI / SENAI</span>
+                    <span class="exp-date">2020 — 2022</span>
+                </div>
+                <span class="exp-role">Pavimento Tech - Metodologia PBL</span>
+                <ul class="exp-list">
+                    <li>Desenvolvimento de inovação asfáltica para infraestrutura urbana sustentável.</li>
+                    <li>Liderança técnica em projetos de eletrônica aplicada e lógica de controle.</li>
+                    <li>Aplicação de metodologias ágeis e resolução de problemas complexos (PBL).</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="skills" style="min-height: auto;" class="reveal">
+    <div class="skills-wrapper">
+        <div class="skills-track">
+            <div class="skill-card"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/javascript/javascript-original.svg"> JAVASCRIPT</div>
+            <div class="skill-card"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/python/python-original.svg"> PYTHON</div>
+            <div class="skill-card"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/mysql/mysql-original.svg"> SQL SERVER</div>
+            <div class="skill-card"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/arduino/arduino-original.svg"> ARDUINO</div>
+            <div class="skill-card"><img src="https://upload.wikimedia.org/wikipedia/commons/5/5f/Siemens-logo.svg"> SIEMENS PLC</div>
+            <div class="skill-card"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/html5/html5-original.svg"> HTML / CSS</div>
+            <div class="skill-card"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/javascript/javascript-original.svg"> JAVASCRIPT</div>
+            <div class="skill-card"><img src="https://cdn.jsdelivr.net/gh/devicons/devicon/icons/python/python-original.svg"> PYTHON</div>
+        </div>
+    </div>
+</section>
+
+<section id="projects" class="reveal">
+    <h2 class="section-title">Projetos <span>Destaque</span></h2>
+    <div class="project-grid">
+        <div class="card tilt-card">
+            <div class="img-wrapper">
+                <img src="https://images.unsplash.com/photo-1485827404703-89b55fcc595e?auto=format&fit=crop&w=600" class="card-img">
+            </div>
+            <div class="card-content">
+                <div style="margin-bottom: 15px;"><span class="tag">Robótica</span><span class="tag">C++</span></div>
+                <h3>AGV Autônomo</h3>
+                <p>Veículo autônomo industrial focado em logística e sensores de precisão para transporte de cargas pesadas.</p>
+                <button class="btn-details" onclick="openModal('agv')">Especificações</button>
+            </div>
+        </div>
+        <div class="card tilt-card">
+            <div class="img-wrapper">
+                <img src="https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=600" class="card-img">
+            </div>
+            <div class="card-content">
+                <div style="margin-bottom: 15px;"><span class="tag">SQL</span><span class="tag">Web</span></div>
+                <h3>Sistemas Dell</h3>
+                <p>Integração de dados técnicos e dashboards de monitoramento em tempo real para gerenciamento de ativos.</p>
+                <button class="btn-details" onclick="openModal('dell')">Especificações</button>
+            </div>
+        </div>
+        <div class="card tilt-card">
+            <div class="img-wrapper">
+                <img src="https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=600" class="card-img">
+            </div>
+            <div class="card-content">
+                <div style="margin-bottom: 15px;"><span class="tag">Engenharia</span><span class="tag">PBL</span></div>
+                <h3>Pavimento Tech</h3>
+                <p>Solução inovadora e sustentável para infraestrutura urbana desenvolvida com metodologia SESI/SENAI.</p>
+                <button class="btn-details" onclick="openModal('asfalto')">Especificações</button>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="certificates" class="reveal">
+    <h2 class="section-title">Minhas <span>Certificações</span></h2>
+    <div class="project-grid">
+        <div class="card tilt-card">
+            <div class="card-content">
+                <div style="margin-bottom: 15px;"><span class="tag">Automação</span></div>
+                <i data-feather="award" style="color: var(--primary); margin-bottom: 10px;"></i>
+                <h3>Técnico em Automação Industrial</h3>
+                <p>SENAI - Formação completa em sistemas de controle, CLP e robótica industrial.</p>
+                <a href="#" target="_blank" class="btn-details" style="display: block; text-align: center; text-decoration: none;">Ver Credencial</a>
+            </div>
+        </div>
+        <div class="card tilt-card">
+            <div class="card-content">
+                <div style="margin-bottom: 15px;"><span class="tag">Programação</span></div>
+                <i data-feather="award" style="color: var(--primary); margin-bottom: 10px;"></i>
+                <h3>Desenvolvimento Web Fullstack</h3>
+                <p>Especialização em tecnologias modernas: HTML5, CSS3, JavaScript e integração de APIs.</p>
+                <a href="#" target="_blank" class="btn-details" style="display: block; text-align: center; text-decoration: none;">Ver Credencial</a>
+            </div>
+        </div>
+        <div class="card tilt-card">
+            <div class="card-content">
+                <div style="margin-bottom: 15px;"><span class="tag">Manufatura</span></div>
+                <i data-feather="award" style="color: var(--primary); margin-bottom: 10px;"></i>
+                <h3>Lean Manufacturing & Kaizen</h3>
+                <p>Certificação em metodologias de melhoria contínua e otimização de processos industriais.</p>
+                <a href="#" target="_blank" class="btn-details" style="display: block; text-align: center; text-decoration: none;">Ver Credencial</a>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="contact" class="reveal">
+    <h2 class="section-title">Fale <span>Comigo</span></h2>
+    <div class="contact-grid">
+        <a href="https://wa.me/5551989849719" class="contact-card" target="_blank">
+            <i data-feather="message-circle" style="stroke: #25d366; width: 45px; height: 45px;"></i>
+            <strong>WhatsApp</strong>
+            <span style="font-size: 0.8rem;">(51) 98984-9719</span>
+        </a>
+        <div class="contact-card" onclick="copyEmail()">
+            <i data-feather="mail" style="stroke: var(--primary); width: 45px; height: 45px;"></i>
+            <strong>E-mail</strong>
+            <span style="font-size: 0.8rem;">brendowprates10@gmail.com</span>
+        </div>
+        <a href="https://www.linkedin.com/in/brendow7" class="contact-card" target="_blank">
+            <i data-feather="linkedin" style="stroke: #0077b5; width: 45px; height: 45px;"></i>
+            <strong>LinkedIn</strong>
+            <span style="font-size: 0.8rem;">brendow7</span>
+        </a>
+    </div>
+</section>
+
+<div class="modal" id="projectModal">
+    <div class="modal-content">
+        <h2 id="m-title" style="color: var(--primary); margin-bottom: 15px;"></h2>
+        <p id="m-desc" style="color: var(--text-secondary); line-height: 1.8;"></p>
+        <button class="btn-details" onclick="closeModal()">Fechar Sistema</button>
+    </div>
+</div>
+
+<footer>&copy; 2026 brendow.dev • Engenharia de Computação & Automação</footer>
+
+<script>
+    // FORÇAR INÍCIO NO TOPO (HOME) AO RECARREGAR
+    window.onbeforeunload = function () { window.scrollTo(0, 0); };
+    if (history.scrollRestoration) { history.scrollRestoration = 'manual'; }
+
+    feather.replace();
+
+    // RELÓGIO
+    function updateClock() {
+        document.getElementById('real-time').innerText = new Date().toLocaleTimeString('pt-BR', { hour12: false });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // AUDIO E PRELOADER
+    const bootSound = document.getElementById('boot-sfx');
+    const bgm = document.getElementById('lofi-bgm');
+    const bootLog = document.getElementById('boot-log');
+    let isMusicOn = false;
+
+    function unlockAudio() {
+        bootSound.volume = 0.4;
+        bootSound.play().catch(() => {});
+        const logs = ["KERNEL LOADING...", "INIT AUTOMATION.SYS", "MOUNTING MODULES...", "READY."];
+        let logIdx = 0, progress = 0;
+        const interval = setInterval(() => {
+            progress += 2;
+            document.getElementById('l-bar').style.width = progress + '%';
+            if(progress % 25 === 0) { bootLog.innerText = logs[logIdx]; logIdx++; }
+            if(progress >= 100) {
+                clearInterval(interval);
+                document.getElementById('preloader').classList.add('preloader-finish');
+                startTypewriter();
+                window.scrollTo(0,0);
+            }
+        }, 30);
+    }
+
+    function toggleMusic() {
+        isMusicOn ? bgm.pause() : bgm.play();
+        isMusicOn = !isMusicOn;
+        document.getElementById('music-icon').setAttribute('data-feather', isMusicOn ? 'volume-2' : 'volume-x');
+        feather.replace();
+    }
+
+    function toggleTheme() { document.body.classList.toggle('dark-theme'); }
+
+    // CURSOR
+    const cursor = document.getElementById('custom-cursor');
+    const follower = document.getElementById('cursor-follower');
+    let mouseX = 0, mouseY = 0, posX = 0, posY = 0;
+    document.addEventListener('mousemove', e => {
+        mouseX = e.clientX; mouseY = e.clientY;
+        cursor.style.left = mouseX + 'px'; cursor.style.top = mouseY + 'px';
+    });
+    function updateCursor() {
+        posX += (mouseX - posX) * 0.1; posY += (mouseY - posY) * 0.1;
+        follower.style.left = posX + 'px'; follower.style.top = posY + 'px';
+        requestAnimationFrame(updateCursor);
+    }
+    updateCursor();
+
+    // 3D TILT
+    document.querySelectorAll('.tilt-card').forEach(card => {
+        card.addEventListener('mousemove', e => {
+            const rect = card.getBoundingClientRect();
+            const x = e.clientX - rect.left, y = e.clientY - rect.top;
+            const centerX = rect.width / 2, centerY = rect.height / 2;
+            const rotateX = (y - centerY) / 10, rotateY = (centerX - x) / 10;
+            card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.05, 1.05, 1.05)`;
+        });
+        card.addEventListener('mouseleave', () => {
+            card.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)`;
+        });
+    });
+
+    // TYPEWRITER - Texto atualizado para console.log
+    function startTypewriter() {
+        const text = "console.log('Hello World');";
+        const box = document.getElementById('typewriter');
+        if(box) {
+            box.innerHTML = "";
+            let i = 0;
+            function type() { if(i < text.length) { box.innerHTML += text.charAt(i); i++; setTimeout(type, 80); } }
+            type();
+        }
+    }
+
+    // SCROLL E PROGRESS BAR
+    window.addEventListener('scroll', () => {
+        const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
+        const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+        document.getElementById("pBar").style.width = (winScroll / height) * 100 + "%";
+        document.getElementById('backToTop').classList.toggle('show', window.scrollY > 500);
+    });
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => { if(entry.isIntersecting) entry.target.classList.add('reveal'); });
+    }, { threshold: 0.1 });
+    document.querySelectorAll('section').forEach(s => observer.observe(s));
+
+    function openModal(id) {
+        document.getElementById('projectModal').classList.add('active');
+        const data = {
+            agv: ["AGV Autônomo", "Veículo autônomo industrial com navegação magnética e sensores ultrassônicos para logística 4.0."],
+            dell: ["Sistemas Dell", "Dashboards integrados com SQL e interfaces web para monitoramento de ativos técnicos."],
+            asfalto: ["Pavimento Tech", "Projeto de pesquisa em infraestrutura urbana sustentável usando metodologia PBL."]
+        };
+        document.getElementById('m-title').innerText = data[id][0];
+        document.getElementById('m-desc').innerText = data[id][1];
+    }
+    function closeModal() { document.getElementById('projectModal').classList.remove('active'); }
+    function copyEmail() { navigator.clipboard.writeText("brendowprates10@gmail.com"); alert("E-mail copiado!"); }
+
+    // MOBILE MENU
+    const menuBtn = document.getElementById('menu-btn');
+    const navLinks = document.getElementById('nav-links');
+    menuBtn.addEventListener('click', () => {
+        navLinks.classList.toggle('active');
+    });
+    document.querySelectorAll('.nav-menu a').forEach(link => {
+        link.addEventListener('click', () => {
+            navLinks.classList.remove('active');
+        });
+    });
+</script>
+</body>
+</html>
